@@ -1,0 +1,204 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+
+  email     String   @unique
+  password  String
+
+  name      String
+
+  isActive  Boolean  @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  student   Student?
+  professor Professor?
+
+  @@map("users")
+}
+
+model Degree {
+  id        Int      @id @default(autoincrement())
+
+  name      String
+  code      String   @unique
+
+  isActive  Boolean  @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  subjects  Subject[]
+  students  Student[]
+
+  @@map("degrees")
+}
+
+model Classroom {
+  id        Int      @id @default(autoincrement())
+
+  code      String   @unique
+  name      String
+
+  type      ClassroomType
+
+  capacity  Int?
+
+  location  String?
+
+  isActive  Boolean  @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  subjects  Subject[]
+
+  @@map("classrooms")
+}
+
+enum ClassroomType {
+  CLASSROOM
+  LABORATORY
+}
+
+model Subject {
+  id          Int      @id @default(autoincrement())
+
+  name        String
+  code        String   @unique
+
+  degreeId    Int
+
+  classroomId Int?
+
+  isActive    Boolean  @default(true)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  degree    Degree   @relation(fields: [degreeId], references: [id])
+
+  classroom Classroom? @relation(fields: [classroomId], references: [id])
+
+  professors Professor[]
+
+  enrollments Enrollment[]
+
+  @@map("subjects")
+}
+
+model Professor {
+  id        Int      @id @default(autoincrement())
+
+  userId    Int      @unique
+
+  code      String   @unique
+
+  isActive  Boolean  @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+
+  subjects Subject[]
+
+  @@map("professors")
+}
+
+model Student {
+  id        Int      @id @default(autoincrement())
+
+  userId    Int      @unique
+
+  degreeId  Int
+
+  code      String   @unique
+
+  isActive  Boolean  @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+
+  degree Degree @relation(fields: [degreeId], references: [id])
+
+  enrollments Enrollment[]
+
+  @@map("students")
+}
+
+model AcademicPeriod {
+  id        Int      @id @default(autoincrement())
+
+  name      String
+
+  startDate DateTime
+  endDate   DateTime
+
+  isActive  Boolean @default(false)
+
+  enrollments Enrollment[]
+
+  @@map("academic_periods")
+}
+
+model Enrollment {
+  id         Int      @id @default(autoincrement())
+
+  studentId  Int
+  subjectId  Int
+  periodId   Int
+
+  enrolledAt DateTime @default(now())
+
+  isActive Boolean @default(true)
+
+  status String @default("ENROLLED")
+
+  student Student @relation(fields: [studentId], references: [id])
+
+  subject Subject @relation(fields: [subjectId], references: [id])
+
+  period AcademicPeriod @relation(fields: [periodId], references: [id])
+
+  grade Grade?
+
+  @@unique([studentId, subjectId, periodId])
+
+  @@map("enrollments")
+}
+
+model Grade {
+  id Int @id @default(autoincrement())
+
+  enrollmentId Int @unique
+
+  partial1 Float?
+  partial2 Float?
+
+  finalExam Float?
+
+  finalGrade Float?
+
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id])
+
+  @@map("grades")
+}
+
+
